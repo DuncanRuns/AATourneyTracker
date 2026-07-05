@@ -1,0 +1,44 @@
+plugins {
+    id 'java'
+    id 'idea'
+}
+
+group = 'me.duncanruns.aatourneytracker'
+version = '0.0.6'
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_1_8
+    targetCompatibility = JavaVersion.VERSION_1_8
+}
+
+repositories {
+    mavenLocal()
+    mavenCentral()
+    maven { url "https://www.jetbrains.com/intellij-repository/releases" }
+    maven { url 'https://jitpack.io' }
+}
+
+dependencies {
+    implementation 'com.github.DuncanRuns:Kerykeion:v0.1.9'
+    implementation 'com.formdev:flatlaf:3.7.1'
+    implementation 'com.google.code.gson:gson:2.10'
+    implementation 'com.jetbrains.intellij.java:java-gui-forms-rt:203.7148.30'
+    implementation 'org.java-websocket:Java-WebSocket:1.6.0'
+    implementation 'org.slf4j:slf4j-simple:2.0.16'
+}
+
+jar {
+
+    duplicatesStrategy(DuplicatesStrategy.EXCLUDE)
+
+    manifest {
+        // Thanks to answers from this: https://stackoverflow.com/questions/33020069/how-to-get-version-attribute-from-a-gradle-build-to-be-included-in-runtime-swing
+        attributes 'Main-Class': 'me.duncanruns.aatourneytracker.Launch',
+                'Multi-Release': true,
+                'Implementation-Version': version
+    }
+
+    from {
+        configurations.compileClasspath.collect { it.isDirectory() ? it : zipTree(it) }
+    }
+}
