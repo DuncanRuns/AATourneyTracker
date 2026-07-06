@@ -66,7 +66,7 @@ public class AATourneyTrackerWatcher extends WebSocketClient {
         Path replacementsFilePath = Paths.get("./replacements.json");
         if (!Files.exists(replacementsFilePath)) return;
         JsonObject json = GSON.fromJson(new String(Files.readAllBytes(replacementsFilePath), StandardCharsets.UTF_8), JsonObject.class);
-        json.entrySet().forEach(e -> board.addReplacement(e.getKey(), e.getValue().toString()));
+        json.entrySet().forEach(e -> board.addReplacement(e.getKey(), e.getValue().getAsString()));
     }
 
     @Override
