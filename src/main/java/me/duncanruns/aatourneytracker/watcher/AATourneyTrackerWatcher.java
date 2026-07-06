@@ -10,7 +10,12 @@ import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.framing.CloseFrame;
 import org.java_websocket.handshake.ServerHandshake;
 
+import java.io.IOException;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.Scanner;
 
 public class AATourneyTrackerWatcher extends WebSocketClient {
@@ -24,6 +29,8 @@ public class AATourneyTrackerWatcher extends WebSocketClient {
     public static void main(String[] args) {
         String address = ArgUtil.getArg(args, "address", () -> new RuntimeException("Address must be entered via an argument such as `address:wss://example.com`"));
         AATourneyTrackerWatcher watcher = new AATourneyTrackerWatcher(URI.create(address));
+        watcher.tryLoadReplacementsFile();
+
         System.out.println("Connecting...");
         try {
             if (!watcher.connectBlocking()) {
@@ -44,6 +51,22 @@ public class AATourneyTrackerWatcher extends WebSocketClient {
         });
         inputThread.setDaemon(true);
         inputThread.start();
+    }
+
+    private void tryLoadReplacementsFile() {
+        try {
+            loadReplacementsFile();
+        } catch (IOException e) {
+            System.out.println("Failed to load replacements file!");
+            throw new RuntimeException(e);
+        }
+    }
+
+    private void loadReplacementsFile() throws IOException {
+        Path replacementsFilePath = Paths.get("./replacements.json");
+        if (Files.exists(replacementsFilePath)) return;
+        JsonObject json = GSON.fromJson(new String(Files.readAllBytes(replacementsFilePath), StandardCharsets.UTF_8), JsonObject.class);
+        json.entrySet().forEach(e -> board.addReplacement(e.getKey(), e.getValue().toString()));
     }
 
     @Override

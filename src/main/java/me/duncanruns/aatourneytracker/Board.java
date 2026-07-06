@@ -16,6 +16,8 @@ public class Board {
     public Map<String, String> columns = new HashMap<>();
     public Map<String, RunData> permanentPlayerMemory = new HashMap<>();
 
+    private final Map<String, String> replacements = new HashMap<>();
+
     public void update(JsonObject jsonObject) {
         jsonObject.entrySet().forEach(e -> columns.put(e.getKey(), e.getValue().getAsString()));
     }
@@ -190,6 +192,17 @@ public class Board {
         return runData.advancements.getOrDefault(key, new RunData.Advancement());
     }
 
+    public void addReplacement(String a, String b) {
+        replacements.put(a, b);
+    }
+
+    private String applyReplacements(String contents) {
+        for (Map.Entry<String, String> e : replacements.entrySet()) {
+            contents = contents.replace(e.getKey(), e.getValue());
+        }
+        return contents;
+    }
+
     public void writeFiles() {
         try {
             Files.createDirectories(Paths.get("out"));
@@ -198,7 +211,7 @@ public class Board {
         }
         columns.forEach((fileName, contents) -> {
             try (FileWriter fileWriter = new FileWriter("out/" + fileName + ".txt")) {
-                fileWriter.write(contents);
+                fileWriter.write(applyReplacements(contents));
             } catch (IOException e) {
                 throw new RuntimeException(e);
             }
