@@ -21,6 +21,12 @@ public class AATourneyTrackerServer extends WebSocketServer {
     private final Map<WebSocket, RunData> runDataMap = new HashMap<>();
     private final Board board = new Board();
 
+    public AATourneyTrackerServer(int port) {
+        super(new InetSocketAddress(port));
+        setReuseAddr(true);
+        setDaemon(false);
+    }
+
     public static void main(String[] args) {
         int port = Integer.parseInt(ArgUtil.getArg(args, "port", "80"));
         AATourneyTrackerServer server = new AATourneyTrackerServer(port);
@@ -34,8 +40,16 @@ public class AATourneyTrackerServer extends WebSocketServer {
         Thread inputThread = new Thread(() -> {
             Scanner scanner = new Scanner(System.in);
             while (true) {
-                if (scanner.nextLine().equals("exit")) break;
-                else System.out.println("Unknown command, type `exit` to stop");
+                String line = scanner.nextLine();
+                if (line.equals("exit")) {
+                    break;
+                } else if (line.startsWith("forget ")) {
+                    if (server.board.forget(line.substring("forget ".length()))) {
+                        System.out.println("Player forgetten successfully");
+                    }
+                } else {
+                    System.out.println("Unknown command, type `exit` to stop");
+                }
             }
             try {
                 System.out.println("Stopping (timeout 15 seconds)");
@@ -49,10 +63,8 @@ public class AATourneyTrackerServer extends WebSocketServer {
         return inputThread;
     }
 
-    public AATourneyTrackerServer(int port) {
-        super(new InetSocketAddress(port));
-        setReuseAddr(true);
-        setDaemon(false);
+    private static String getHashString(Object o) {
+        return Integer.toHexString(o.hashCode());
     }
 
     private void updateRunData(WebSocket conn, JsonObject data) {
@@ -108,6 +120,11 @@ public class AATourneyTrackerServer extends WebSocketServer {
             case UPDATE_RUN_DATA:
                 updateRunData(conn, m.data);
                 break;
+            case FORGET:
+                if (m.data.has("playerName") && m.data.get("playerName").isJsonPrimitive()) {
+                    board.forget(m.data.get("playerName").getAsString());
+                }
+                break;
         }
     }
 
@@ -118,9 +135,5 @@ public class AATourneyTrackerServer extends WebSocketServer {
     @Override
     public synchronized void onStart() {
         System.out.println("Server Started");
-    }
-
-    private static String getHashString(Object o) {
-        return Integer.toHexString(o.hashCode());
     }
 }

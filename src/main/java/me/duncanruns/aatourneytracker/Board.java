@@ -14,15 +14,15 @@ import java.util.stream.Collectors;
 public class Board {
     private static final Gson GSON = new Gson();
     public Map<String, String> columns = new HashMap<>();
-    public Map<String, RunData> permanentPlayerMemory = new HashMap<>();
+    private final Map<String, RunData> permanentPlayerMemory = new HashMap<>();
 
     private final Map<String, String> replacements = new HashMap<>();
 
-    public void update(JsonObject jsonObject) {
+    public synchronized void update(JsonObject jsonObject) {
         jsonObject.entrySet().forEach(e -> columns.put(e.getKey(), e.getValue().getAsString()));
     }
 
-    public JsonObject update(Collection<RunData> inputRuns) {
+    public synchronized JsonObject update(Collection<RunData> inputRuns) {
         List<RunData> runs = inputRuns.stream().filter(rd -> rd.playerName != null).collect(Collectors.toList());
         runs.forEach(rd -> permanentPlayerMemory.put(rd.playerName, rd));
         Set<String> incomingPlayers = runs.stream().map(rd -> rd.playerName).collect(Collectors.toSet());
@@ -63,11 +63,7 @@ public class Board {
         return changes;
     }
 
-    private static int getGoldBlocksPlaced(RunData runData) {
-        return getUsed(runData,"gold_block");
-    }
-
-    private void update(List<RunData> runs, Function<RunData, Object> func, String columnName, JsonObject changes) {
+    private synchronized void update(List<RunData> runs, Function<RunData, Object> func, String columnName, JsonObject changes) {
         String newColumn = runs.stream()
                 .map(func)
                 .map(Object::toString)
@@ -78,8 +74,8 @@ public class Board {
         }
     }
 
-    public JsonObject getAll() {
-        return GSON.toJsonTree(columns).getAsJsonObject();
+    private static int getGoldBlocksPlaced(RunData runData) {
+        return getUsed(runData, "gold_block");
     }
 
     private static int getCompletedAdvancements(RunData runData) {
@@ -185,7 +181,7 @@ public class Board {
         return getItemEstimate(runData, "tnt");
     }
 
-    private static int getAncientDebris(RunData data){
+    private static int getAncientDebris(RunData data) {
         return getItemEstimate(data, "ancient_debris");
     }
 
@@ -224,6 +220,14 @@ public class Board {
         return runData.advancements.getOrDefault(key, new RunData.Advancement());
     }
 
+    public synchronized boolean forget(String playerName) {
+        return permanentPlayerMemory.remove(playerName) != null;
+    }
+
+    public JsonObject getAll() {
+        return GSON.toJsonTree(columns).getAsJsonObject();
+    }
+
     public void addReplacement(String a, String b) {
         replacements.put(a, b);
     }
@@ -235,7 +239,7 @@ public class Board {
         return contents;
     }
 
-    public void writeFiles() {
+    public synchronized void writeFiles() {
         try {
             Files.createDirectories(Paths.get("out"));
         } catch (IOException e) {

@@ -40,10 +40,6 @@ public class AATourneyTrackerClient implements HermesRestrictedPlayLogListener, 
 
     private boolean hasSentData = false;
 
-    private boolean shouldSendData() {
-        return runDataMap.size() == 1 && connection != null && connection.isOpen();
-    }
-
     public static void main(String[] args) {
         nogui = Arrays.stream(args).anyMatch("nogui"::equalsIgnoreCase);
 
@@ -70,14 +66,22 @@ public class AATourneyTrackerClient implements HermesRestrictedPlayLogListener, 
         EXECUTOR.execute(INSTANCE::stopInternal);
     }
 
+    public static void disconnect() {
+        EXECUTOR.execute(INSTANCE::disconnectInternal);
+    }
+
+    public static void connect(String address) {
+        EXECUTOR.execute(() -> INSTANCE.connectInternal(address));
+    }
+
+    private boolean shouldSendData() {
+        return runDataMap.size() == 1 && connection != null && connection.isOpen();
+    }
+
     private void stopInternal() {
         EXECUTOR.shutdown();
         disconnectInternal();
         Kerykeion.stop();
-    }
-
-    public static void disconnect() {
-        EXECUTOR.execute(INSTANCE::disconnectInternal);
     }
 
     private void disconnectInternal() {
@@ -89,10 +93,6 @@ public class AATourneyTrackerClient implements HermesRestrictedPlayLogListener, 
         if (!nogui) {
             AATourneyTrackerGUI.getInstance().setDisconnected(null);
         }
-    }
-
-    public static void connect(String address) {
-        EXECUTOR.execute(() -> INSTANCE.connectInternal(address));
     }
 
     private boolean connectInternal(String address) {
@@ -148,7 +148,7 @@ public class AATourneyTrackerClient implements HermesRestrictedPlayLogListener, 
     }
 
     private void send(Message message) {
-        if(connection != null && connection.isOpen()) {
+        if (connection != null && connection.isOpen()) {
             connection.send(message.toString());
         }
     }
@@ -163,6 +163,20 @@ public class AATourneyTrackerClient implements HermesRestrictedPlayLogListener, 
             runDataMap.remove(entry.getPath(instanceInfo));
         }
         checkSend();
+    }
+
+    // {"world":{"relative":true,"path":"saves/New World (16)"},"type":"leave","time":1783169267685}
+    private static class WorldLogEntry {
+        JsonObject world;
+        String type;
+
+        public Path getPath(Path instancePath) {
+            return KerykeionUtil.resolveGameDirRelativePath(instancePath, world).normalize().toAbsolutePath();
+        }
+
+        public Path getPath(JsonObject instanceInfo) {
+            return getPath(HermesUtil.getInstancePath(instanceInfo));
+        }
     }
 
     private class Connection extends WebSocketClient {
@@ -198,20 +212,6 @@ public class AATourneyTrackerClient implements HermesRestrictedPlayLogListener, 
 
         @Override
         public void onError(Exception ex) {
-        }
-    }
-
-    // {"world":{"relative":true,"path":"saves/New World (16)"},"type":"leave","time":1783169267685}
-    private static class WorldLogEntry {
-        JsonObject world;
-        String type;
-
-        public Path getPath(Path instancePath) {
-            return KerykeionUtil.resolveGameDirRelativePath(instancePath, world).normalize().toAbsolutePath();
-        }
-
-        public Path getPath(JsonObject instanceInfo) {
-            return getPath(HermesUtil.getInstancePath(instanceInfo));
         }
     }
 }

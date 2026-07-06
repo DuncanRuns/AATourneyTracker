@@ -106,58 +106,6 @@ public class RunData {
         return false;
     }
 
-    public static class Advancement {
-        List<String> criterions = new ArrayList<>();
-        boolean completed = false;
-        JsonObject srigt = new JsonObject();
-        boolean dirty = false;
-
-        @Override
-        public String toString() {
-            return "Advancement{" +
-                    "criterions=" + criterions +
-                    ", completed=" + completed +
-                    ", srigt=" + srigt +
-                    '}';
-        }
-    }
-
-    public static class Statistic {
-        int value = 0;
-        boolean dirty = false;
-
-        @Override
-        public String toString() {
-            return Integer.toString(value);
-        }
-    }
-
-    public static class PlayLogEntry {
-        public String type;
-        public JsonObject data;
-        public JsonObject speedrunigt;
-
-        @Override
-        public String toString() {
-            return "PlayLogEntry{" +
-                    "type='" + type + '\'' +
-                    ", data=" + data +
-                    '}';
-        }
-    }
-
-    public enum Problem {
-        INVALID_WORLD("The world was created incorrectly!"),
-        CHEATS("The world has cheats, creative mode, open to lan, peaceful, or datapacks enabled"),
-        ;
-
-        final String message;
-
-        Problem(String message) {
-            this.message = message;
-        }
-    }
-
     @Override
     public String toString() {
         return "RunData{" +
@@ -229,6 +177,58 @@ public class RunData {
             dirty.get("stats").getAsJsonObject().entrySet().forEach(e ->
                     stats.put(e.getKey(), GSON.fromJson(e.getValue(), Statistic.class))
             );
+        }
+    }
+
+    public enum Problem {
+        INVALID_WORLD("The world was created incorrectly!"),
+        CHEATS("The world has cheats, creative mode, open to lan, peaceful, or datapacks enabled"),
+        ;
+
+        final String message;
+
+        Problem(String message) {
+            this.message = message;
+        }
+    }
+
+    public static class Advancement {
+        List<String> criterions = new ArrayList<>();
+        boolean completed = false;
+        JsonObject srigt = new JsonObject();
+        boolean dirty = false;
+
+        @Override
+        public String toString() {
+            return "Advancement{" +
+                    "criterions=" + criterions +
+                    ", completed=" + completed +
+                    ", srigt=" + srigt +
+                    '}';
+        }
+    }
+
+    public static class Statistic {
+        int value = 0;
+        boolean dirty = false;
+
+        @Override
+        public String toString() {
+            return Integer.toString(value);
+        }
+    }
+
+    public static class PlayLogEntry {
+        public String type;
+        public JsonObject data;
+        public JsonObject speedrunigt;
+
+        @Override
+        public String toString() {
+            return "PlayLogEntry{" +
+                    "type='" + type + '\'' +
+                    ", data=" + data +
+                    '}';
         }
     }
 }

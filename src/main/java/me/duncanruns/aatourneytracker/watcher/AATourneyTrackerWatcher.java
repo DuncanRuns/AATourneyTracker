@@ -20,11 +20,11 @@ import java.util.Scanner;
 
 public class AATourneyTrackerWatcher extends WebSocketClient {
     private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
+    private final Board board = new Board();
+
     public AATourneyTrackerWatcher(URI serverUri) {
         super(serverUri);
     }
-
-    private final Board board = new Board();
 
     public static void main(String[] args) {
         String address = ArgUtil.getArg(args, "address", () -> new RuntimeException("Address must be entered via an argument such as `address:wss://example.com`"));
@@ -40,17 +40,27 @@ public class AATourneyTrackerWatcher extends WebSocketClient {
             throw new RuntimeException(e);
         }
 
+        createInputThread(watcher).start();
+    }
 
+    private static Thread createInputThread(AATourneyTrackerWatcher watcher) {
         Thread inputThread = new Thread(() -> {
             Scanner scanner = new Scanner(System.in);
             while (true) {
-                if (scanner.nextLine().equals("exit")) break;
-                else System.out.println("Unknown command, type `exit` to stop");
+                String line = scanner.nextLine();
+                if (line.equals("exit")) {
+                    break;
+                } else if (line.startsWith("forget ")) {
+                    System.out.println("Asking server to forget player...");
+                    watcher.sendForget(line.substring("forget ".length()));
+                } else {
+                    System.out.println("Unknown command, type `exit` to stop");
+                }
             }
             watcher.close(CloseFrame.NORMAL, "goodbye");
         });
         inputThread.setDaemon(true);
-        inputThread.start();
+        return inputThread;
     }
 
     private void tryLoadReplacementsFile() {
@@ -69,14 +79,20 @@ public class AATourneyTrackerWatcher extends WebSocketClient {
         json.entrySet().forEach(e -> board.addReplacement(e.getKey(), e.getValue().getAsString()));
     }
 
+    private synchronized void sendForget(String playerName) {
+        JsonObject data = new JsonObject();
+        data.addProperty("playerName", playerName);
+        send(new Message(Message.Type.FORGET, data).toString());
+    }
+
     @Override
-    public void onOpen(ServerHandshake handshakedata) {
+    public synchronized void onOpen(ServerHandshake handshakedata) {
         this.send(Message.WATCHER_MESSAGE.toString());
         System.out.println("Connected");
     }
 
     @Override
-    public void onMessage(String message) {
+    public synchronized void onMessage(String message) {
         System.out.println(message);
         board.update(GSON.fromJson(message, JsonObject.class));
         board.writeFiles();

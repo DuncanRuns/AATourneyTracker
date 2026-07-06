@@ -24,7 +24,8 @@ public class Message {
     public enum Type {
         WATCHER,
         CLEAR_RUN_DATA,
-        UPDATE_RUN_DATA
+        UPDATE_RUN_DATA,
+        FORGET,
     }
 
 }
