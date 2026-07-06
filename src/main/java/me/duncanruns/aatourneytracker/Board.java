@@ -49,15 +49,22 @@ public class Board {
         update(runs, Board::getDeaths, "deaths", changes);
         update(runs, Board::getEnderChestsOpened, "ender chests opened", changes);
         update(runs, Board::getRaidsTriggered, "raids triggered", changes);
+        update(runs, Board::getTnt, "tnt estimates", changes);
+        update(runs, Board::getAncientDebris, "debris estimates", changes);
+        update(runs, Board::getGoldBlocksPlaced, "gold blocks placed", changes);
 
-        List<RunData> completedRuns = runs.stream().filter(r -> getCompletedAdvancements(r) >= 80).collect(Collectors.toList());
-        completedRuns.sort(Comparator.comparingInt(Board::getLatestAdvancementIGT).reversed());
+        List<RunData> completedRuns = runs.stream().filter(r -> getCompletedAdvancements(r) >= 80)
+                .sorted(Comparator.comparingInt(Board::getLatestAdvancementIGT).reversed()).collect(Collectors.toList());
 
         update(completedRuns, rd -> rd.playerName, "finished players", changes);
         update(completedRuns, rd -> displayIGT(getLatestAdvancementIGT(rd)), "finished players igt", changes);
 
 
         return changes;
+    }
+
+    private static int getGoldBlocksPlaced(RunData runData) {
+        return getUsed(runData,"gold_block");
     }
 
     private void update(List<RunData> runs, Function<RunData, Object> func, String columnName, JsonObject changes) {
@@ -118,11 +125,12 @@ public class Board {
     }
 
     private static int getGoldBlockEstimate(RunData runData) {
-        return getItemEstimate(runData, "gold_block");
+        return getItemEstimate(runData, "gold_block")
+                - ((int) Math.floor(getCrafted(runData, "gold_ingot") / 9d));
     }
 
     private static int getShellsEstimate(RunData runData) {
-        return getItemEstimate(runData, "nautilus_shell");
+        return getPickedUp(runData, "nautilus_shell") - getDropped(runData, "nautilus_shell");
     }
 
     private static int getWitherSkeletonsKilled(RunData runData) {
@@ -173,15 +181,39 @@ public class Board {
         return getStat(runData, "minecraft.custom:minecraft.raid_trigger");
     }
 
+    private static int getTnt(RunData runData) {
+        return getItemEstimate(runData, "tnt");
+    }
+
+    private static int getAncientDebris(RunData data){
+        return getItemEstimate(data, "ancient_debris");
+    }
+
     private static int getKills(RunData runData, String enitityName) {
         return getStat(runData, "minecraft.killed:minecraft." + enitityName);
     }
 
     private static int getItemEstimate(RunData runData, String item) {
-        int pickedUp = getStat(runData, "minecraft.picked_up:minecraft." + item);
-        int used = getStat(runData, "minecraft.used:minecraft." + item);
-        int dropped = getStat(runData, "minecraft.dropped:minecraft." + item);
-        return pickedUp - used - dropped;
+        return getPickedUp(runData, item)
+                + getCrafted(runData, item)
+                - getUsed(runData, item)
+                - getDropped(runData, item);
+    }
+
+    private static int getDropped(RunData runData, String item) {
+        return getStat(runData, "minecraft.dropped:minecraft." + item);
+    }
+
+    private static int getUsed(RunData runData, String item) {
+        return getStat(runData, "minecraft.used:minecraft." + item);
+    }
+
+    private static int getPickedUp(RunData runData, String item) {
+        return getStat(runData, "minecraft.picked_up:minecraft." + item);
+    }
+
+    private static int getCrafted(RunData runData, String item) {
+        return getStat(runData, "minecraft.crafted:minecraft." + item);
     }
 
     private static int getStat(RunData runData, String stat) {
