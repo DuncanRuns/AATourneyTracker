@@ -55,10 +55,13 @@ public class Board {
 
         List<RunData> completedRuns = runs.stream().filter(r -> getCompletedAdvancements(r) >= 80)
                 .sorted(Comparator.comparingInt(Board::getLatestAdvancementIGT).reversed()).collect(Collectors.toList());
-
         update(completedRuns, rd -> rd.playerName, "finished players", changes);
         update(completedRuns, rd -> displayIGT(getLatestAdvancementIGT(rd)), "finished players igt", changes);
 
+        List<RunData> completedThunderlessRuns = runs.stream().filter(r -> getCompletedThunderlessAdvancements(r) >= 79)
+                .sorted(Comparator.comparingInt(Board::getLatestThunderlessAdvancementIGT).reversed()).collect(Collectors.toList());
+        update(completedThunderlessRuns, rd -> rd.playerName, "finished thunderless players", changes);
+        update(completedThunderlessRuns, rd -> displayIGT(getLatestThunderlessAdvancementIGT(rd)), "finished thunderless players igt", changes);
 
         return changes;
     }
@@ -79,11 +82,30 @@ public class Board {
     }
 
     private static int getCompletedAdvancements(RunData runData) {
-        return (int) (runData.advancements.values().stream().filter(a -> a.completed).count());
+        return (int) (runData.advancements.values().stream()
+                .filter(a -> a.completed)
+                .count());
+    }
+
+    private static int getCompletedThunderlessAdvancements(RunData runData) {
+        return (int) (runData.advancements.entrySet().stream()
+                .filter(e -> !Objects.equals(e.getKey(), "minecraft:adventure/very_very_frightening"))
+                .map(Map.Entry::getValue)
+                .filter(a -> a.completed).count());
     }
 
     private static int getLatestAdvancementIGT(RunData runData) {
         return runData.advancements.values().stream()
+                .filter(a -> a.completed)
+                .filter(a -> a.srigt != null && a.srigt.has("igt"))
+                .mapToInt(a -> a.srigt.get("igt").getAsInt())
+                .max().orElse(Integer.MAX_VALUE);
+    }
+
+    private static int getLatestThunderlessAdvancementIGT(RunData runData) {
+        return runData.advancements.entrySet().stream()
+                .filter(e -> !Objects.equals(e.getKey(), "minecraft:adventure/very_very_frightening"))
+                .map(Map.Entry::getValue)
                 .filter(a -> a.completed)
                 .filter(a -> a.srigt != null && a.srigt.has("igt"))
                 .mapToInt(a -> a.srigt.get("igt").getAsInt())
